@@ -71,7 +71,7 @@ async function setLanguage(newLang) {
       .then((r) => r.json()).catch(() => ({}));
   }
   lang = newLang;
-  applyStaticText(lang, { n: labels?.length ?? "" });
+  applyStaticText(lang, { n: speciesCount() });
   for (const btn of document.querySelectorAll(".lang-switch button")) {
     btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang));
   }
@@ -152,7 +152,7 @@ async function loadModel() {
   session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
 
   els.status.classList.add("ready");
-  setStatus("ready", { n: labels.length });
+  setStatus("ready", { n: speciesCount() });
   els.dropzone.classList.remove("disabled");
   els.cameraButton.disabled = false;
   showOfflineReady();
@@ -196,8 +196,14 @@ async function classifyExample(ex) {
   await classify(new File([blob], "example.jpg", { type: blob.type }), ex);
 }
 
+// The model's last class can be "other bird species" (ml/src/make_splits.py): not a species
+// to list or count, but the app says so when it gets enough probability
+const speciesCount = () => (labels ? labels.filter((l) => !l.other).length : "");
+const otherIndex = () => labels.findIndex((l) => l.other);
+
 function renderSpeciesList() {
-  const named = labels.map((s) => ({ ...s, name: speciesName(s.taxon_id, s.common_name) }));
+  const named = labels.filter((s) => !s.other)
+    .map((s) => ({ ...s, name: speciesName(s.taxon_id, s.common_name) }));
   named.sort((a, b) => a.name.localeCompare(b.name, lang));
   els.speciesList.replaceChildren(...named.map((s) => {
     const li = document.createElement("li");
@@ -305,13 +311,17 @@ function showResults({ probs, bird, ms }) {
   const photoTop = probs.indexOf(Math.max(...probs));
   els.locationNote.textContent = locationNote(photoTop === top[0] ? null : labels[photoTop]);
 
-  // Judged on the photo alone: a location hint can make a wrong guess look more certain
-  // "Not a bird" (the bird check) takes priority over "not one of my species" (low confidence)
+  // Three warnings, most specific first: "not a bird" (the bird check), "another bird
+  // species" (enough probability on the "other" class, after location, which knows where
+  // unusual birds turn up) and "not one of my species" (low confidence on the photo alone,
+  // as a location hint can make a wrong guess look more certain)
   const notBird = bird !== undefined && bird < (config.bird_cutoff ?? 0);
-  const unknown = notBird || probs[photoTop] < UNKNOWN_BELOW;
+  const other = otherIndex();
+  const another = other >= 0 && adjusted[other] >= (config.other_cutoff ?? 1);
+  const unknown = notBird || another || probs[photoTop] < UNKNOWN_BELOW;
   els.uncertain.hidden = !unknown;
-  els.uncertain.dataset.i18n = notBird ? "notBird" : "uncertain";
-  els.uncertain.textContent = t(els.uncertain.dataset.i18n, { n: labels.length });
+  els.uncertain.dataset.i18n = notBird ? "notBird" : another ? "anotherSpecies" : "uncertain";
+  els.uncertain.textContent = t(els.uncertain.dataset.i18n, { n: speciesCount() });
   els.matchesTitle.dataset.i18n = unknown ? "closestMatches" : "topMatches";
   els.matchesTitle.textContent = t(els.matchesTitle.dataset.i18n);
   els.exampleVerdict.hidden = true;
@@ -475,6 +485,12 @@ function renderPrediction(r) {
   li.querySelector(".bar > span").style.width = `${(r.p * 100).toFixed(1)}%`;
   li.querySelector(".pct").textContent = `${(r.p * 100).toFixed(r.p < 0.1 ? 1 : 0)}%`;
   li.querySelector("a").href = `https://www.inaturalist.org/taxa/${r.taxon_id}`;
+  if (r.other) {  // not a species: no scientific name, reference photo or links
+    li.classList.add("other");
+    li.querySelector(".scientific").textContent = "";
+    li.querySelector(".links").hidden = true;
+    return li;
+  }
   if (r.prior !== undefined && r.prior < RARE_BELOW) {
     const rare = li.querySelector(".rare");
     const country = countryName(place.country);
@@ -490,7 +506,7 @@ function renderPrediction(r) {
 // Only the species IDs are sent to iNaturalist, never your photo.
 async function addReferencePhotos(results) {
   try {
-    const ids = results.map((r) => r.taxon_id).join(",");
+    const ids = results.filter((r) => !r.other).map((r) => r.taxon_id).join(",");
     // locale makes iNaturalist return the Wikipedia link in the page's language
     const resp = await fetch(`https://api.inaturalist.org/v1/taxa/${ids}?locale=${lang}`);
     const { results: taxa } = await resp.json();

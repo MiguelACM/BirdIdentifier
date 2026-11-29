@@ -10,6 +10,8 @@ Steps (from the ml/ folder), each resumable:
     python -m src.bird_check features   # 2. run the model over them and over known birds
     python -m src.bird_check train      # 3. fit and measure the check
     python -m src.bird_check add        # 4. add it to web/model/model.int8.onnx
+    # for another model, e.g. a new version before it goes live:
+    python -m src.bird_check features --model dist/v3/model.int8.onnx --tag v3
 
 Photos the check is trained on never overlap the test photos of src.eval_unknown.
 """
@@ -334,10 +336,19 @@ def add_to_model() -> None:
 
 
 def main() -> None:
+    global MODEL, FEATURE_DIR, HEAD_PATH
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("step", choices=["fetch", "features", "train", "add"])
     parser.add_argument("--workers", type=int, default=4, help="parallel photo downloads")
+    parser.add_argument("--model", type=Path, default=MODEL,
+                        help="ONNX model to read features from and add the check to")
+    parser.add_argument("--tag", default="",
+                        help="keep this model's features and check apart (features-<tag>/, head-<tag>.json)")
     args = parser.parse_args()
+    MODEL = args.model
+    if args.tag:
+        FEATURE_DIR = OUT_DIR / f"features-{args.tag}"
+        HEAD_PATH = OUT_DIR / f"head-{args.tag}.json"
     if args.step == "fetch":
         fetch(args.workers)
     elif args.step == "features":

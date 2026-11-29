@@ -316,3 +316,6 @@ a { color: var(--accent); }
 #species-list i { color: var(--muted); }
 
 footer { padding-bottom: 32px; color: var(--muted); font-size: 0.85rem; }
+
+/* "Other bird species" is not a species: no reference photo to show */
+.prediction.other .thumb { visibility: hidden; }

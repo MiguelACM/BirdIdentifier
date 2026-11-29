@@ -56,13 +56,14 @@ GBIF_NAMES = {
     # GBIF still lumps the European Red-rumped Swallow into the Red-rumped Swallow;
     # in Europe they are the same birds
     "Cecropis rufula": "Cecropis daurica",
+    "Melophus melanocephalus": "Emberiza melanocephala",  # Black-headed Bunting
 }
 
 
 def match_species(client: INatClient, labels: list[dict]) -> list[int]:
     """Find the GBIF species key for each label by scientific name. The "other bird
     species" class gets AVES_KEY: its count is all birds minus the listed species."""
-    keys = []
+    keys, missing = [], []
     for label in labels:
         if label.get("other"):
             keys.append(AVES_KEY)
@@ -73,10 +74,14 @@ def match_species(client: INatClient, labels: list[dict]) -> list[int]:
                        kingdom="Animalia", **{"class": "Aves"})
         key = m.get("acceptedUsageKey") or m.get("usageKey")
         if m.get("rank") != "SPECIES" or m.get("class") != "Aves" or not key:
-            raise SystemExit(f"No GBIF species match for {label['scientific_name']}: {m}")
+            missing.append(f"{label['scientific_name']} ({label['common_name']}): GBIF suggests "
+                           f"{m.get('canonicalName')} [{m.get('rank')}]")
+            continue
         if m.get("acceptedUsageKey"):
             print(f"  {label['scientific_name']} is a synonym in GBIF -> {key}")
         keys.append(key)
+    if missing:  # list them all at once, to add to GBIF_NAMES
+        raise SystemExit("No GBIF species match for:\n  " + "\n  ".join(missing))
     return keys
 
 

@@ -3,7 +3,8 @@
 Plain SVG with no plotting library, and colours that follow GitHub's light or dark theme.
 
 Usage (from the ml/ folder):
-    python -m src.plot_history runs/<run>/history.csv --sessions 8 13 19 --out ../docs/training-curve.svg
+    python -m src.plot_history runs/<run>/history.csv --out ../docs/training-curve.svg \
+        --title "Validation accuracy per epoch (400 species + other)"
 """
 
 from __future__ import annotations
@@ -46,6 +47,7 @@ def main() -> None:
     parser.add_argument("--sessions", type=int, nargs="*", default=[],
                         help="epochs where a new Kaggle session started (marked with a dashed line)")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--title", default="Validation accuracy per epoch")
     args = parser.parse_args()
 
     with open(args.history, newline="") as f:
@@ -65,7 +67,7 @@ def main() -> None:
            f'role="img" aria-label="Validation accuracy per epoch">',
            f"<style>{STYLE}</style>",
            f'<rect class="bg" width="{W}" height="{H}" rx="12"/>',
-           f'<text class="title" x="{LEFT}" y="26">Validation accuracy per epoch (300 species)</text>']
+           f'<text class="title" x="{LEFT}" y="26">{args.title}</text>']
     for v in [0.5, 0.6, 0.7, 0.8, 0.9]:
         out.append(f'<line class="grid" x1="{LEFT}" x2="{LEFT + pw}" y1="{y(v):.1f}" y2="{y(v):.1f}"/>')
         out.append(f'<text class="axis" x="{LEFT - 8}" y="{y(v) + 4:.1f}" text-anchor="end">{v:.0%}</text>')

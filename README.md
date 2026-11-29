@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/MiguelACM/BirdIdentifier/actions/workflows/tests.yml/badge.svg)](https://github.com/MiguelACM/BirdIdentifier/actions/workflows/tests.yml)
 
-Identify **300 common European birds** from a photo. The model runs **entirely in the
+Identify **400 common European birds** from a photo. The model runs **entirely in the
 browser**, so photos never leave the device, and the app keeps working offline.
 A learning project, from collecting the data to deploying the model.
 
@@ -14,11 +14,12 @@ A learning project, from collecting the data to deploying the model.
   <img src="docs/screenshot-phone.jpg" alt="The app on a phone: take a photo, or try one of six example photos" width="190">
 </p>
 
-- **76.5% top-1, 89.6% top-5** on almost 15,000 test photos it never saw, across 300 species
+- **77.3% top-1, 90.8% top-5** on almost 20,000 test photos it never saw, across 400 species
+  (78.3% / 91.0% with location)
 - **Location and season:** re-ranks look-alikes by how often each species is seen in that
   country and month (GBIF sightings), read from the photo's GPS or picked by hand
-- **Knows when it doesn't know:** says when a photo doesn't look like a bird, or is probably
-  not one of its species
+- **Knows when it doesn't know:** says when a photo doesn't look like a bird, is probably another
+  bird species (an "other bird species" class), or is just too uncertain
 - **Runs on the device:** a 16 MB int8 ONNX model in WebAssembly, about 1 s per photo
 - **Offline and installable**, with a camera button on phones; English and Portuguese
 
@@ -26,7 +27,7 @@ A learning project, from collecting the data to deploying the model.
 
 ```mermaid
 flowchart LR
-  A[iNaturalist<br>research-grade photos] --> B[Dataset<br>300 species x 500 photos]
+  A[iNaturalist<br>research-grade photos] --> B[Dataset<br>400 species x 500 photos<br>+ other birds]
   B --> C[Fine-tune ConvNeXt-nano<br>Kaggle, 2x T4 GPUs]
   C --> D[ONNX export<br>int8, 16 MB]
   D --> E[Web app<br>ONNX Runtime Web]
@@ -53,7 +54,11 @@ Screenshots use example photos from iNaturalist (CC0 / CC BY, credited in `web/e
 - [x] Tests and GitHub Actions CI (lint, unit tests, model/priors/labels consistency)
 - [x] Offline and installable (service worker + web app manifest), camera button on phones
 - [x] "Is this a bird?" check: logistic regression on the model's features, a second ONNX output
-- [ ] Scale up further: about 450 European species have at least 300 iNaturalist observations
+- [x] Train on two GPUs with DistributedDataParallel (fixes a memory leak in `nn.DataParallel`)
+- [x] v3: 400 species and an "other bird species" class trained on 288 rarer species:
+      **77.3% top-1, 90.8% top-5** on the 400 species' test photos
+- [ ] Teach the "other" class better (more photos, or a separate model): it still misses most
+      birds it has never seen
 
 ## Project layout
 
@@ -81,6 +86,7 @@ ml/
     train_kaggle.ipynb  # runs train + export on a free Kaggle GPU
   data/
     species.csv         # committed: the species list
+    other_species.csv   # committed: rarer species for the "other bird species" class
     raw/                # ignored: downloaded images + manifest.csv
     splits/             # ignored: train/val/test CSVs + labels.json
 web/
@@ -103,14 +109,20 @@ docs/                   # README images: screenshots, training curve (+ its data
 cd ml
 pip install -r requirements.txt
 
-python -m src.fetch_species --top 300          # -> data/species.csv
-python -m src.download_images --per-species 500  # -> data/raw/ (resumable)
-python -m src.make_splits                       # -> data/splits/
+# the 400 most-observed European species (keeping an existing list's order), plus the rarer
+# species after them for the "other bird species" class
+python -m src.fetch_species --top 400 --keep data/species.csv --others data/other_species.csv
+python -m src.download_images --per-species 500                          # -> data/raw/ (resumable)
+python -m src.download_images --per-species 3 --species data/other_species.csv
+python -m src.make_splits                                                # -> data/splits/
 ```
 
-The full download (300 species x 500 photos at 500px) is about 150k images and
-~17 GB, and takes a few hours (photos already downloaded are kept). You can stop and restart it at any time; only
-one download can run at once. Add `--verify` to re-check every saved image first.
+The full download (400 species x 500 photos at 500px, plus about 1,300 "other" photos) is
+about 200k images and 22 GB, and takes a few hours (photos already downloaded are kept).
+You can stop and restart it at any time; only one download can run at once. Add `--verify`
+to re-check every saved image first. Three of the new species have fewer than 500 photos
+(Demoiselle Crane 393, Long-tailed Rosefinch 289, Pin-tailed Sandgrouse 261): their
+observations come from few people, and the per-observer cap below stops there.
 
 Design choices worth knowing about:
 
@@ -120,6 +132,10 @@ Design choices worth knowing about:
   a class with one camera, location and style.
 - **Hash-based splits:** a photo's split depends only on its observation ID, so downloading
   more data later never moves existing photos into a different set.
+- **"Other bird species":** the 428 species after the top 400 (with at least 3 observations)
+  get 3 photos each and form one extra class. 140 of them, chosen by a hash of their taxon
+  ID, are kept out of training entirely and appear only in the test set, so the test shows
+  how the model handles birds it has truly never seen.
 
 ## Training
 
@@ -129,12 +145,14 @@ learning-rate schedule, label smoothing and mixed precision. Training needs a GP
 runs on Kaggle, on both of its T4s:
 
 1. `python -m src.package_dataset` writes `ml/dist/bird-identifier-data-1.zip`, `-2.zip`, …
-   (data + code, about 6.7 GB in parts of 1.9 GB). Photos are shrunk to a 320px short side,
-   which is plenty for 288px training. Each part stays under 2 GB because larger zips use the
-   ZIP64 format, which Kaggle rejects.
-2. Upload all the parts to **one** new Kaggle Dataset.
+   (data + code in parts of 1.9 GB). Photos are shrunk to a 320px short side, which is
+   plenty for 288px training. Each part stays under 2 GB because larger zips use the ZIP64
+   format, which Kaggle rejects. After adding species, `--add-to-existing` packs only the new
+   photos into new parts (v3 added `-5` and `-6`, 2.3 GB), and the notebook uses the splits
+   from the newest part.
+2. Upload all the parts to **one** Kaggle Dataset.
 3. Import `ml/notebooks/train_kaggle.ipynb` into Kaggle, attach the dataset, and turn on
-   GPU T4 x2 and internet access. Then use *Save & Run All* (about 5 hours).
+   GPU T4 x2 and internet access. Then use *Save & Run All* (v3: about 8 hours in one session).
 4. Download `bird-model.zip` from the notebook output. It contains `model.onnx`,
    `model.int8.onnx`, `labels.json`, `config.json`, the metrics and the `best.pt` they were
    made from (the notebook checks that its epoch matches the test results).
@@ -163,8 +181,9 @@ Two things make long Kaggle runs survivable:
   on every step (Python-level allocations were tiny, so it is native memory). Training now
   uses **DistributedDataParallel**: `torchrun` starts one process per GPU, each takes half
   of every batch and half of the validation photos, and gradients are averaged after each
-  backward pass. Training, evaluation and restarts were checked with two processes on a CPU
-  (`gloo` backend); the first GPU run will be v3. As a safety net, `train.py` still saves and asks for a restart
+  backward pass. In the v3 run, RAM stayed flat at 4.2–4.7 GB for all 25 epochs, with no
+  restarts, and an epoch took about 14 minutes including validation, a little faster than
+  with `nn.DataParallel`. As a safety net, `train.py` still saves and asks for a restart
   (a `RESTART` file in its run folder) after any epoch that ends above 16 GB, and the
   notebook carries on from `last.pt` in the same folder. (The v2 run started a new folder
   on every restart, so the `best.pt` downloaded with it was from an earlier restart, not the
@@ -180,27 +199,36 @@ python -m src.export_onnx runs/<run>/best.pt
 
 ### Results
 
-**v2:** 300 species, 500 photos each, 288px, 25 epochs on 2× T4 (about 11 minutes per
-epoch). Best validation accuracy was at epoch 23, and the last few epochs changed little:
+**v3:** 400 species plus "Other bird species", 500 photos each (the other class: 665
+training photos from 288 species), 288px, 25 epochs on 2× T4 with DistributedDataParallel,
+in one 8-hour Kaggle session (most of the first hour was spent reading the photos for the
+first time). The best epoch was the last one:
 
-![Validation top-1 and top-5 accuracy per epoch, with the Kaggle session restarts marked](docs/training-curve.svg)
+![Validation top-1 and top-5 accuracy per epoch for v3](docs/training-curve.svg)
 
-The dashed lines are where a new Kaggle session resumed from the last checkpoint (see the
-memory leak note above). Each resume continued the curve without a dip. The chart is drawn by
-`python -m src.plot_history ../docs/training-history.csv --sessions 8 13 19 --out ../docs/training-curve.svg`.
+Measured with the int8 model the browser uses (`python -m src.predict_split val test`):
 
-
-| | top-1 | top-5 |
+| test set | top-1 | top-5 |
 |---|---|---|
-| validation | 76.6% | 89.7% |
-| test | 76.5% | 89.6% |
+| **400 species** (19,943 photos) | **77.3%** | **90.8%** |
+| … the 300 species from v2 | 76.7% | |
+| … the 100 new species | 79.1% | |
+| all 401 classes, including "other" (20,455 photos) | 75.6% | 89.5% |
 
-With three times as many species, accuracy went slightly up. The remaining mistakes are
-mostly between species that birders also confuse: Marsh, Blyth's Reed and Booted Warblers,
-Eurasian and Short-toed Treecreepers, Chiffchaff and Willow Warbler, House and Italian
-Sparrows, and the large gulls (Yellow-legged, Caspian, Herring). The hardest species are
-Carrion Crow and Common Tern (about 50%); distinctive birds such as Black Swan, Black-winged
-Stilt and Dipper score 94–95%.
+Validation, 400 species: 77.1%. With a third more species, the old ones held their accuracy
+(v2's int8 model: 76.8%) and the new ones, often distinctive birds, did better. The
+"other" class is the weak spot: it wins on only 8% of its test photos (see below). The
+hardest pairs are ones birders also argue over: Taiga and Tundra Bean Goose, Scopoli's and
+Cory's Shearwater, Whooper and Tundra Swan, Western and Eastern Black-eared Wheatear, Common
+and Pallid Swift. The hardest species are Common Tern (47%), Spanish Imperial Eagle (49%),
+European Pied Flycatcher and Manx Shearwater (51%); Black Swan, Eurasian Pygmy-Owl, Wood
+Duck and Great Gray Owl score 98–100%.
+
+**v2:** 300 species, 500 photos each, 288px, 25 epochs on 2× T4 (`nn.DataParallel`, three
+Kaggle sessions because of the memory leak). Validation 76.6% / 89.7%, test 76.5% / 89.6%.
+The mistakes were mostly between Marsh, Blyth's Reed and Booted Warblers, the treecreepers,
+Chiffchaff and Willow Warbler, House and Italian Sparrows, and the large gulls. Its training
+history is in `docs/training-history-v2.csv`.
 
 **v1:** 100 species, 300 photos each, 224px, 12 epochs on a Kaggle T4 (about 85 s per epoch):
 
@@ -214,7 +242,7 @@ Yellow-legged, Lesser Black-backed), crows (Rook, Carrion Crow, Raven), kites an
 and Little vs Great Egret. Distinctive birds (flamingo, heron, swan, moorhen) score above 90%.
 
 The exported ONNX model includes normalisation and softmax. The browser passes in a
-288×288 RGB image scaled to 0–1 and gets back one probability per species.
+288×288 RGB image scaled to 0–1 and gets back one probability per class, plus the bird check.
 
 ## Web app
 
@@ -259,9 +287,11 @@ the model's guesses with how often each species is recorded there in that month:
   and month of their iNaturalist observation.
 - **Priors:** `python -m src.fetch_gbif_priors` asks [GBIF](https://www.gbif.org/) for the number
   of records of each species in each of 52 European countries and each month (624 requests),
-  and stores each species' share of the country-month total in `web/priors.json` (500 KB,
-  ~165 KB compressed). It asks for all bird records at once and picks out the model's
-  species, because listing 300 species in the URL makes it too long for GBIF. Using shares rather than raw counts removes most of the "more birders
+  and stores each species' share of the country-month total in `web/priors.json` (630 KB,
+  ~210 KB compressed). It asks for all bird records at once and picks out the model's
+  species, because listing 400 species in the URL makes it too long for GBIF. The "other
+  bird species" class gets every remaining bird record: about 0.5% of sightings in Germany,
+  2.6% in Portugal and 9.4% in Cyprus, on a migration route at the edge of Europe. Using shares rather than raw counts removes most of the "more birders
   in Britain" effect. Months with few records lean on the country's whole year, and small
   countries on Europe as a whole (additive smoothing). Russia only counts records west of the
   Urals (60°E), so Siberian birds don't skew European Russia. Turkey is left out, as almost
@@ -274,75 +304,83 @@ the model's guesses with how often each species is recorded there in that month:
   location changed the top match, the page says what the photo alone would have picked.
 
 **Does it help?** `python -m src.eval_priors` uses each test photo's real iNaturalist location
-and date. It picks the weight `w` on the validation set (still best at 0.7; anything from 0.5
-to 0.8 is within 0.2 points), then measures on the test set (int8 model):
+and date. It picks the weight `w` on the validation set (0.5 for v3, 0.7 for v2; anything
+from 0.4 to 0.7 is within 0.1 points), then measures on the test set (int8 model):
 
-| test set (14,989 photos) | top-1 | top-5 |
+| test set, 400 species (19,943 photos) | top-1 | top-5 |
 |---|---|---|
-| photo only | 76.8% | **89.9%** |
-| + country (whole year) | 77.4% | 88.8% |
-| + country and month | **77.9%** | 89.3% |
+| photo only | 77.3% | 90.8% |
+| + country and month | **78.3%** | **91.0%** |
 
-99% of test photos were taken in a covered country (23% of them in European Russia). The gain
-is smaller than with 100 species (+1.1 points, it was +2.1): a better model leaves fewer
-mistakes that location can fix, and with 300 species more of the look-alikes live in the same
-places. Top-5 drops slightly, as the prior pushes rare-but-possible species out of the
-shortlist. A weight above 1 starts to hurt: the prior then overrules clear photos of birds
-that are simply rare in that place.
+On all 401 classes: 75.6% → 76.3% with the whole year's prior → 76.7% with the month.
+98% of test photos were taken in a covered country (24% of them in European Russia). The
+gain (+1.0 point) is about the same as v2's (+1.1) and smaller than v1's (+2.1): a better
+model leaves fewer mistakes that location can fix. A weight above 1 starts to hurt: the
+prior then overrules clear photos of birds that are simply rare in that place.
 
-**Not one of my species?** The model always picks one of its 300 species, even for a fox. So
-when its best match on the photo alone is below 40%, the page says the bird is probably not
-one it knows, and lists the closest matches instead of "top matches". `python -m src.eval_unknown`
-picked that cutoff from 1,197 photos of the next 400 European bird species and 1,050 photos of
-mammals, insects, spiders, reptiles, amphibians, plants and fungi:
+**Not one of my species?** The model always picks one of its classes, even for a fox, so the
+page has three warnings, most specific first:
 
-| cutoff | correct photos of known species flagged | other bird species caught | non-birds caught |
-|---|---|---|---|
-| 30% | 2.4% | 24% | 62% |
-| **40%** | **4.3%** | **33%** | **71%** |
-| 50% | 7.2% | 42% | 79% |
+1. **"This doesn't look like a bird"**: the bird check (below) is under its cutoff.
+2. **"Probably another bird species"**: the "other bird species" class gets at least 10% of
+   the probability, after location (which knows where unusual birds turn up).
+3. **"Probably not one of the species I know"**: the best match on the photo alone is below 40%.
 
-Non-birds are fairly easy to spot, but unknown birds are not: a Red-knobbed Coot is called a
-Eurasian Coot and a Spectacled Warbler a Greater Whitethroat, at about 90% confidence. Catching more
-would need training on "other" photos as a class of their own.
+Each one lists the closest matches instead of "top matches". Measured on the v3 test photos:
+the 140 species never used in training, the 400 known species, and 1,050 non-birds:
 
-**Is this a bird?** The confidence cutoff above catches 71% of non-birds, but only by luck:
+| warning | never-seen species warned | known-species photos warned (correct ones) |
+|---|---|---|
+| "another species", P(other) ≥ 0.2 | 15% | 0.4% (0.1%) |
+| **"another species", P(other) ≥ 0.1** | **18%** | **0.7% (0.3%)** |
+| "another species", P(other) ≥ 0.05 | 22% | 1.4% (0.7%) |
+| low confidence, best match < 40% | 38% | 14.7% (4.9%) |
+| **either of the two** | **45.5%** | |
+
+The "other" class rarely steals a known species, but it also misses most birds it has
+never seen: with only 665 training photos spread over 288 very different species, it has no
+consistent look to learn. Never-seen species that resemble a known one are named as that
+one with about 90% confidence: Barrow's Goldeneye as Common Goldeneye, Oriental Cuckoo as
+Common Cuckoo, Chilean Flamingo as Greater Flamingo. It does well on birds unlike any of the
+400, such as an Upland Goose (93% "other").
+
+**Is this a bird?** The low-confidence warning catches 75% of non-birds, but only by luck:
 nothing tells the model what a fox is. So a second, tiny model answers just that question.
-`python -m src.bird_check` (four resumable steps, all on a CPU):
+`python -m src.bird_check` (four resumable steps, all on a CPU; `--model` and `--tag` run it
+for a new model before it goes live):
 
 1. **fetch** downloads 3,000 iNaturalist photos of mammals, insects, spiders, reptiles,
-   amphibians, plants, fungi, molluscs and fish, plus 600 birds of species outside the 300
-   (they are still birds). None of them overlap the test photos above.
-2. **features** runs the deployed int8 model over them, and over 1,500 photos of the known
-   species, keeping the 640-number vector that feeds its species layer.
+   amphibians, plants, fungi, molluscs and fish, plus 600 birds of species outside the list
+   (they are still birds). None of them overlap the test photos.
+2. **features** runs the int8 model over them, and over 5 photos of each class, keeping the
+   640-number vector that feeds its species layer.
 3. **train** fits an L2-regularised logistic regression (NumPy, Newton's method, balanced
-   classes, regularisation picked by 5-fold cross-validation) on those 5,100 vectors.
+   classes, regularisation picked by 5-fold cross-validation) on those vectors.
 4. **add** appends it to `web/model/model.int8.onnx` as a second output, `bird`: one matrix
    product, an add and a sigmoid after the features (2.8 KB). The species output is
    byte-for-byte unchanged, so nothing has to be retrained.
 
 Below `bird_cutoff` (0.3, in `web/model/config.json`) the page says the photo doesn't look like
-a bird, still listing the closest matches. Measured on photos the check never trained on:
+a bird. Measured on photos the check never trained on (v3 model):
 
-| cutoff | known-bird photos rejected | other bird species rejected | non-birds caught | non-birds caught by either check |
+| cutoff | known-bird photos rejected | other bird species rejected | non-birds caught | non-birds warned by any check |
 |---|---|---|---|---|
-| 0.2 | 3.2% | 6.2% | 86.8% | 92.1% |
-| **0.3** | **3.6%** | **8.4%** | **89.0%** | **93.3%** |
-| 0.5 | 4.9% | 12.1% | 92.8% | 95.5% |
+| 0.2 | 2.8% | 2.0% | 83.0% | 94.3% |
+| **0.3** | **3.7%** | **3.4%** | **87.0%** | **95.9%** |
+| 0.5 | 5.9% | 5.6% | 91.6% | 97.2% |
 
-Only 1.2% of known-bird photos are newly flagged at 0.3; the rest were already below the 40%
-cutoff. Most of them are hardly bird photos: a single feather, a screenshot, dead birds, or a
-bird hidden in leaves. Mammals are the hardest group (81% caught at 0.5), amphibians and fungi
-the easiest (96–99%). The test set has 900 known-species photos from the validation split,
-1,197 other-bird photos and 1,050 non-birds.
+Most rejected bird photos are hardly bird photos: a single feather, a screenshot, dead birds,
+or a bird hidden in leaves. Mammals are the hardest group (78% caught at 0.5), amphibians and
+fungi the easiest (96–99%). The test set has 1,203 known-species photos from the validation
+split, 1,197 photos of other birds and 1,050 non-birds.
 
 Six **example photos** (`web/examples.json`) let visitors try it without a photo of their own.
 They come from the test set, so the model never saw them during training, and are CC0 / CC BY
 licensed, credited and loaded from iNaturalist. With location all six are correct; without it,
 the juvenile Herring Gull is taken for a Spotless Starling, which shows why the hints help.
 
-By default it uses the **int8-quantised** model: 16 MB instead of 60 MB, with no
-measurable loss (on the full test set: 76.8% top-1 vs 76.5% for the PyTorch model). The model is committed
+By default it uses the **int8-quantised** model: 16 MB instead of 61 MB, with no
+measurable loss (v3 test set, all classes: 75.6% top-1 vs 75.1% for the PyTorch model). The model is committed
 in `web/model/` (non-commercial use only, see [web/model/README.md](web/model/README.md)).
 
 Run it locally:
@@ -373,7 +411,7 @@ node --test "tests/web/*.test.mjs"                           # JavaScript (Node 
 Besides unit tests for the pipeline (splits, GBIF smoothing, GPS-to-country, image
 preprocessing), they check that the files in `web/` belong together: the model's output size
 matches `labels.json`, and the priors, Portuguese names and example photos cover exactly the
-same species, every file the service worker saves for offline use exists, and the model has
+same classes, every file the service worker saves for offline use exists, and the model has
 its `bird` output. That catches a half-updated model before visitors do.
 
 ## Data and licensing
