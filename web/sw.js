@@ -8,7 +8,7 @@
 //
 // Bump CACHE when the list below changes; old caches are deleted on activate.
 
-const CACHE = "bird-identifier-v1";
+const CACHE = "bird-identifier-v2";  // v2: the 400-species model
 const NETWORK_TIMEOUT_MS = 4000;
 const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
 

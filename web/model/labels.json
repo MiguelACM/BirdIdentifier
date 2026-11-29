@@ -1798,5 +1798,612 @@
     "taxon_id": 19410,
     "scientific_name": "Caprimulgus europaeus",
     "common_name": "Eurasian Nightjar"
+  },
+  {
+    "index": 300,
+    "taxon_id": 144221,
+    "scientific_name": "Melanitta nigra",
+    "common_name": "Common Scoter"
+  },
+  {
+    "index": 301,
+    "taxon_id": 13712,
+    "scientific_name": "Anthus campestris",
+    "common_name": "Tawny Pipit"
+  },
+  {
+    "index": 302,
+    "taxon_id": 5071,
+    "scientific_name": "Aquila heliaca",
+    "common_name": "Eastern Imperial Eagle"
+  },
+  {
+    "index": 303,
+    "taxon_id": 3959,
+    "scientific_name": "Phalaropus lobatus",
+    "common_name": "Red-necked Phalarope"
+  },
+  {
+    "index": 304,
+    "taxon_id": 12054,
+    "scientific_name": "Lanius minor",
+    "common_name": "Lesser Grey Shrike"
+  },
+  {
+    "index": 305,
+    "taxon_id": 3881,
+    "scientific_name": "Tringa stagnatilis",
+    "common_name": "Marsh Sandpiper"
+  },
+  {
+    "index": 306,
+    "taxon_id": 6917,
+    "scientific_name": "Cygnus columbianus",
+    "common_name": "Tundra Swan"
+  },
+  {
+    "index": 307,
+    "taxon_id": 558443,
+    "scientific_name": "Tetrastes bonasia",
+    "common_name": "Hazel Grouse"
+  },
+  {
+    "index": 308,
+    "taxon_id": 144536,
+    "scientific_name": "Gelochelidon nilotica",
+    "common_name": "Gull-billed Tern"
+  },
+  {
+    "index": 309,
+    "taxon_id": 17669,
+    "scientific_name": "Picoides tridactylus",
+    "common_name": "Eurasian Three-toed Woodpecker"
+  },
+  {
+    "index": 310,
+    "taxon_id": 13113,
+    "scientific_name": "Ficedula parva",
+    "common_name": "Red-breasted Flycatcher"
+  },
+  {
+    "index": 311,
+    "taxon_id": 1289467,
+    "scientific_name": "Curruca undata",
+    "common_name": "Dartford Warbler"
+  },
+  {
+    "index": 312,
+    "taxon_id": 4672,
+    "scientific_name": "Falco columbarius",
+    "common_name": "Merlin"
+  },
+  {
+    "index": 313,
+    "taxon_id": 5081,
+    "scientific_name": "Aquila adalberti",
+    "common_name": "Spanish Imperial Eagle"
+  },
+  {
+    "index": 314,
+    "taxon_id": 6643,
+    "scientific_name": "Apus pallidus",
+    "common_name": "Pallid Swift"
+  },
+  {
+    "index": 315,
+    "taxon_id": 4626,
+    "scientific_name": "Gavia immer",
+    "common_name": "Common Loon"
+  },
+  {
+    "index": 316,
+    "taxon_id": 850858,
+    "scientific_name": "Melanitta fusca",
+    "common_name": "Velvet Scoter"
+  },
+  {
+    "index": 317,
+    "taxon_id": 19848,
+    "scientific_name": "Glaucidium passerinum",
+    "common_name": "Eurasian Pygmy-Owl"
+  },
+  {
+    "index": 318,
+    "taxon_id": 4923,
+    "scientific_name": "Burhinus oedicnemus",
+    "common_name": "Eurasian Stone-curlew"
+  },
+  {
+    "index": 319,
+    "taxon_id": 5192,
+    "scientific_name": "Buteo rufinus",
+    "common_name": "Long-legged Buzzard"
+  },
+  {
+    "index": 320,
+    "taxon_id": 5275,
+    "scientific_name": "Elanus caeruleus",
+    "common_name": "Black-winged Kite"
+  },
+  {
+    "index": 321,
+    "taxon_id": 7367,
+    "scientific_name": "Melanocorypha calandra",
+    "common_name": "Calandra Lark"
+  },
+  {
+    "index": 322,
+    "taxon_id": 7081,
+    "scientific_name": "Oxyura leucocephala",
+    "common_name": "White-headed Duck"
+  },
+  {
+    "index": 323,
+    "taxon_id": 20244,
+    "scientific_name": "Otus scops",
+    "common_name": "Eurasian Scops-Owl"
+  },
+  {
+    "index": 324,
+    "taxon_id": 14076,
+    "scientific_name": "Petronia petronia",
+    "common_name": "Rock Sparrow"
+  },
+  {
+    "index": 325,
+    "taxon_id": 4514,
+    "scientific_name": "Chlidonias leucopterus",
+    "common_name": "White-winged Tern"
+  },
+  {
+    "index": 326,
+    "taxon_id": 7014,
+    "scientific_name": "Anser cygnoides",
+    "common_name": "Swan Goose"
+  },
+  {
+    "index": 327,
+    "taxon_id": 1289471,
+    "scientific_name": "Curruca iberiae",
+    "common_name": "Western Subalpine Warbler"
+  },
+  {
+    "index": 328,
+    "taxon_id": 7008,
+    "scientific_name": "Anser indicus",
+    "common_name": "Bar-headed Goose"
+  },
+  {
+    "index": 329,
+    "taxon_id": 132,
+    "scientific_name": "Tetrax tetrax",
+    "common_name": "Little Bustard"
+  },
+  {
+    "index": 330,
+    "taxon_id": 1204,
+    "scientific_name": "Pavo cristatus",
+    "common_name": "Indian Peafowl"
+  },
+  {
+    "index": 331,
+    "taxon_id": 5178,
+    "scientific_name": "Circus macrourus",
+    "common_name": "Pallid Harrier"
+  },
+  {
+    "index": 332,
+    "taxon_id": 4349,
+    "scientific_name": "Larus hyperboreus",
+    "common_name": "Glaucous Gull"
+  },
+  {
+    "index": 333,
+    "taxon_id": 13721,
+    "scientific_name": "Anthus cervinus",
+    "common_name": "Red-throated Pipit"
+  },
+  {
+    "index": 334,
+    "taxon_id": 7294,
+    "scientific_name": "Eremophila alpestris",
+    "common_name": "Horned Lark"
+  },
+  {
+    "index": 335,
+    "taxon_id": 3969,
+    "scientific_name": "Xenus cinereus",
+    "common_name": "Terek Sandpiper"
+  },
+  {
+    "index": 336,
+    "taxon_id": 7009,
+    "scientific_name": "Anser fabalis",
+    "common_name": "Taiga Bean Goose"
+  },
+  {
+    "index": 337,
+    "taxon_id": 4327,
+    "scientific_name": "Pelecanus onocrotalus",
+    "common_name": "Great White Pelican"
+  },
+  {
+    "index": 338,
+    "taxon_id": 204544,
+    "scientific_name": "Montifringilla nivalis",
+    "common_name": "White-winged Snowfinch"
+  },
+  {
+    "index": 339,
+    "taxon_id": 4604,
+    "scientific_name": "Glareola pratincola",
+    "common_name": "Collared Pratincole"
+  },
+  {
+    "index": 340,
+    "taxon_id": 1787,
+    "scientific_name": "Clamator glandarius",
+    "common_name": "Great Spotted Cuckoo"
+  },
+  {
+    "index": 341,
+    "taxon_id": 12837,
+    "scientific_name": "Oenanthe isabellina",
+    "common_name": "Isabelline Wheatear"
+  },
+  {
+    "index": 342,
+    "taxon_id": 117007,
+    "scientific_name": "Phylloscopus bonelli",
+    "common_name": "Western Bonelli's Warbler"
+  },
+  {
+    "index": 343,
+    "taxon_id": 1504817,
+    "scientific_name": "Fringilla moreletti",
+    "common_name": "Azores Chaffinch"
+  },
+  {
+    "index": 344,
+    "taxon_id": 7107,
+    "scientific_name": "Aix sponsa",
+    "common_name": "Wood Duck"
+  },
+  {
+    "index": 345,
+    "taxon_id": 116941,
+    "scientific_name": "Locustella naevia",
+    "common_name": "Common Grasshopper Warbler"
+  },
+  {
+    "index": 346,
+    "taxon_id": 18904,
+    "scientific_name": "Psittacula eupatria",
+    "common_name": "Alexandrine Parakeet"
+  },
+  {
+    "index": 347,
+    "taxon_id": 116940,
+    "scientific_name": "Locustella luscinioides",
+    "common_name": "Savi's Warbler"
+  },
+  {
+    "index": 348,
+    "taxon_id": 144297,
+    "scientific_name": "Stercorarius skua",
+    "common_name": "Great Skua"
+  },
+  {
+    "index": 349,
+    "taxon_id": 443,
+    "scientific_name": "Crex crex",
+    "common_name": "Corn Crake"
+  },
+  {
+    "index": 350,
+    "taxon_id": 1289488,
+    "scientific_name": "Curruca nisoria",
+    "common_name": "Barred Warbler"
+  },
+  {
+    "index": 351,
+    "taxon_id": 9771,
+    "scientific_name": "Pinicola enucleator",
+    "common_name": "Pine Grosbeak"
+  },
+  {
+    "index": 352,
+    "taxon_id": 578093,
+    "scientific_name": "Calandrella brachydactyla",
+    "common_name": "Greater Short-toed Lark"
+  },
+  {
+    "index": 353,
+    "taxon_id": 14840,
+    "scientific_name": "Tichodroma muraria",
+    "common_name": "Wallcreeper"
+  },
+  {
+    "index": 354,
+    "taxon_id": 7139,
+    "scientific_name": "Marmaronetta angustirostris",
+    "common_name": "Marbled Duck"
+  },
+  {
+    "index": 355,
+    "taxon_id": 201035,
+    "scientific_name": "Clanga clanga",
+    "common_name": "Greater Spotted Eagle"
+  },
+  {
+    "index": 356,
+    "taxon_id": 12830,
+    "scientific_name": "Oenanthe pleschanka",
+    "common_name": "Pied Wheatear"
+  },
+  {
+    "index": 357,
+    "taxon_id": 12838,
+    "scientific_name": "Oenanthe leucura",
+    "common_name": "Black Wheatear"
+  },
+  {
+    "index": 358,
+    "taxon_id": 3753,
+    "scientific_name": "Geronticus eremita",
+    "common_name": "Northern Bald Ibis"
+  },
+  {
+    "index": 359,
+    "taxon_id": 144521,
+    "scientific_name": "Ichthyaetus ichthyaetus",
+    "common_name": "Pallas's Gull"
+  },
+  {
+    "index": 360,
+    "taxon_id": 145108,
+    "scientific_name": "Pastor roseus",
+    "common_name": "Rosy Starling"
+  },
+  {
+    "index": 361,
+    "taxon_id": 13140,
+    "scientific_name": "Monticola saxatilis",
+    "common_name": "Rufous-tailed Rock-Thrush"
+  },
+  {
+    "index": 362,
+    "taxon_id": 1720219,
+    "scientific_name": "Melophus melanocephalus",
+    "common_name": "Black-headed Bunting"
+  },
+  {
+    "index": 363,
+    "taxon_id": 3911,
+    "scientific_name": "Lymnocryptes minimus",
+    "common_name": "Jack Snipe"
+  },
+  {
+    "index": 364,
+    "taxon_id": 12825,
+    "scientific_name": "Oenanthe hispanica",
+    "common_name": "Western Black-eared Wheatear"
+  },
+  {
+    "index": 365,
+    "taxon_id": 20372,
+    "scientific_name": "Surnia ulula",
+    "common_name": "Northern Hawk Owl"
+  },
+  {
+    "index": 366,
+    "taxon_id": 558596,
+    "scientific_name": "Carpodacus sibiricus",
+    "common_name": "Long-tailed Rosefinch"
+  },
+  {
+    "index": 367,
+    "taxon_id": 178,
+    "scientific_name": "Porzana porzana",
+    "common_name": "Spotted Crake"
+  },
+  {
+    "index": 368,
+    "taxon_id": 19890,
+    "scientific_name": "Strix nebulosa",
+    "common_name": "Great Gray Owl"
+  },
+  {
+    "index": 369,
+    "taxon_id": 931,
+    "scientific_name": "Lagopus lagopus",
+    "common_name": "Willow Ptarmigan"
+  },
+  {
+    "index": 370,
+    "taxon_id": 1286971,
+    "scientific_name": "Oenanthe melanoleuca",
+    "common_name": "Eastern Black-eared Wheatear"
+  },
+  {
+    "index": 371,
+    "taxon_id": 4788,
+    "scientific_name": "Eudromias morinellus",
+    "common_name": "Eurasian Dotterel"
+  },
+  {
+    "index": 372,
+    "taxon_id": 882,
+    "scientific_name": "Gallus gallus",
+    "common_name": "Red Junglefowl"
+  },
+  {
+    "index": 373,
+    "taxon_id": 1455922,
+    "scientific_name": "Spilopelia senegalensis",
+    "common_name": "Laughing Dove"
+  },
+  {
+    "index": 374,
+    "taxon_id": 5083,
+    "scientific_name": "Aquila nipalensis",
+    "common_name": "Steppe Eagle"
+  },
+  {
+    "index": 375,
+    "taxon_id": 487,
+    "scientific_name": "Fulica cristata",
+    "common_name": "Red-knobbed Coot"
+  },
+  {
+    "index": 376,
+    "taxon_id": 144467,
+    "scientific_name": "Aquila fasciata",
+    "common_name": "Bonelli's Eagle"
+  },
+  {
+    "index": 377,
+    "taxon_id": 1580323,
+    "scientific_name": "Lagopus scotica",
+    "common_name": "Red Grouse"
+  },
+  {
+    "index": 378,
+    "taxon_id": 8334,
+    "scientific_name": "Perisoreus infaustus",
+    "common_name": "Siberian Jay"
+  },
+  {
+    "index": 379,
+    "taxon_id": 558633,
+    "scientific_name": "Linaria flavirostris",
+    "common_name": "Twite"
+  },
+  {
+    "index": 380,
+    "taxon_id": 7102,
+    "scientific_name": "Branta ruficollis",
+    "common_name": "Red-breasted Goose"
+  },
+  {
+    "index": 381,
+    "taxon_id": 804,
+    "scientific_name": "Coturnix coturnix",
+    "common_name": "Common Quail"
+  },
+  {
+    "index": 382,
+    "taxon_id": 4093,
+    "scientific_name": "Puffinus puffinus",
+    "common_name": "Manx Shearwater"
+  },
+  {
+    "index": 383,
+    "taxon_id": 116938,
+    "scientific_name": "Locustella fluviatilis",
+    "common_name": "River Warbler"
+  },
+  {
+    "index": 384,
+    "taxon_id": 9237,
+    "scientific_name": "Carduelis citrinella",
+    "common_name": "Citril Finch"
+  },
+  {
+    "index": 385,
+    "taxon_id": 846,
+    "scientific_name": "Alectoris chukar",
+    "common_name": "Chukar"
+  },
+  {
+    "index": 386,
+    "taxon_id": 7111,
+    "scientific_name": "Histrionicus histrionicus",
+    "common_name": "Harlequin Duck"
+  },
+  {
+    "index": 387,
+    "taxon_id": 4671,
+    "scientific_name": "Falco eleonorae",
+    "common_name": "Eleonora's Falcon"
+  },
+  {
+    "index": 388,
+    "taxon_id": 4516,
+    "scientific_name": "Uria lomvia",
+    "common_name": "Thick-billed Murre"
+  },
+  {
+    "index": 389,
+    "taxon_id": 116791,
+    "scientific_name": "Acrocephalus agricola",
+    "common_name": "Paddyfield Warbler"
+  },
+  {
+    "index": 390,
+    "taxon_id": 117078,
+    "scientific_name": "Pterocles alchata",
+    "common_name": "Pin-tailed Sandgrouse"
+  },
+  {
+    "index": 391,
+    "taxon_id": 320711,
+    "scientific_name": "Calonectris borealis",
+    "common_name": "Cory's Shearwater"
+  },
+  {
+    "index": 392,
+    "taxon_id": 117054,
+    "scientific_name": "Phylloscopus trochiloides",
+    "common_name": "Greenish Warbler"
+  },
+  {
+    "index": 393,
+    "taxon_id": 73203,
+    "scientific_name": "Phalaropus fulicarius",
+    "common_name": "Red Phalarope"
+  },
+  {
+    "index": 394,
+    "taxon_id": 116840,
+    "scientific_name": "Calcarius lapponicus",
+    "common_name": "Lapland Longspur"
+  },
+  {
+    "index": 395,
+    "taxon_id": 1289200,
+    "scientific_name": "Curruca cantillans",
+    "common_name": "Eastern Subalpine Warbler"
+  },
+  {
+    "index": 396,
+    "taxon_id": 48,
+    "scientific_name": "Grus virgo",
+    "common_name": "Demoiselle Crane"
+  },
+  {
+    "index": 397,
+    "taxon_id": 508919,
+    "scientific_name": "Zapornia parva",
+    "common_name": "Little Crake"
+  },
+  {
+    "index": 398,
+    "taxon_id": 509656,
+    "scientific_name": "Calonectris diomedea",
+    "common_name": "Scopoli's Shearwater"
+  },
+  {
+    "index": 399,
+    "taxon_id": 9246,
+    "scientific_name": "Serinus canaria",
+    "common_name": "Island Canary"
+  },
+  {
+    "index": 400,
+    "taxon_id": 3,
+    "scientific_name": "Aves",
+    "common_name": "Other bird species",
+    "other": true
   }
 ]

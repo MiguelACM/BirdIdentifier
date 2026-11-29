@@ -10,11 +10,13 @@ the country is found with the same grid the web app uses.
 
 Needs: python -m src.predict_split val test, src.fetch_gbif_priors, src.make_country_grid
 Usage (from the ml/ folder):
-    python -m src.eval_priors
+    python -m src.eval_priors                                  # web/priors.json
+    python -m src.eval_priors --priors dist/v3/priors.json --labels dist/v3/labels.json
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -86,9 +88,15 @@ def accuracy(probs, labels, logp, weight):
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--priors", type=Path, default=WEB_DIR / "priors.json")
+    parser.add_argument("--labels", type=Path, default=WEB_DIR / "model" / "labels.json",
+                        help="to report the species without the 'other bird species' class too")
+    args = parser.parse_args()
     EVAL_DIR.mkdir(parents=True, exist_ok=True)
     grid = json.loads((WEB_DIR / "country-grid.json").read_text())
-    priors = json.loads((WEB_DIR / "priors.json").read_text())
+    priors = json.loads(args.priors.read_text())
+    other = [i for i, label in enumerate(json.loads(args.labels.read_text())) if label.get("other")]
     obs_of_photo = observation_ids()
 
     splits = {s: np.load(EVAL_DIR / f"{s}_probs.npz") for s in ("val", "test")}
@@ -117,6 +125,16 @@ def main() -> None:
     t1a, _ = accuracy(probs[has], labels[has], logp[has], 0)
     t1b, _ = accuracy(probs[has], labels[has], logp[has], best)
     print(f"  photos with a country only: {t1a:.1%} -> {t1b:.1%}")
+    if other:
+        sp = ~np.isin(labels, other)
+        print(f"  species only ({sp.sum()} photos, without 'other bird species'):")
+        for name, lp, w in [("photo only", logp, 0), ("+ country and month", logp, best)]:
+            t1, t5 = accuracy(probs[sp], labels[sp], lp[sp], w)
+            print(f"    {name:22s} top-1 {t1:.1%}  top-5 {t5:.1%}")
+        o = ~sp
+        for name, lp, w in [("photo only", logp, 0), ("+ country and month", logp, best)]:
+            scores = np.log(np.clip(probs[o], 1e-9, 1)) + w * lp[o]
+            print(f"  other birds called 'other' ({name}): {np.isin(scores.argmax(1), other).mean():.1%}")
     top = sorted({c for c in countries}, key=countries.count, reverse=True)[:8]
     print("  most common countries:", ", ".join(f"{c or '?'} {countries.count(c)}" for c in top))
 
