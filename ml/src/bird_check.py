@@ -155,7 +155,9 @@ def feature_sets() -> dict[str, list[tuple[Path, int, str]]]:
     }
 
 
-def features() -> None:
+def features(sets: dict | None = None, out_dir: Path | None = None) -> None:
+    """Save the model's features (and best-match probability) for each photo set. Resumable.
+    The sets default to this check's own (feature_sets); src.known_check passes its own."""
     import numpy as np
     import onnx
     import onnxruntime as ort
@@ -166,36 +168,42 @@ def features() -> None:
     model.graph.output.append(onnx.helper.make_tensor_value_info(FEATURES, onnx.TensorProto.FLOAT, [1, 640]))
     session = ort.InferenceSession(model.SerializeToString(), providers=["CPUExecutionProvider"])
     config = json.loads((MODEL.parent / "config.json").read_text())
-    FEATURE_DIR.mkdir(parents=True, exist_ok=True)
+    out_dir = out_dir or FEATURE_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
 
-    sets = feature_sets()
+    sets = sets or feature_sets()
     total = sum(len(v) for v in sets.values())
     done_before = 0
     for name, items in sets.items():
-        out, partial = FEATURE_DIR / f"{name}.npz", FEATURE_DIR / f"{name}.partial.npz"
+        out, partial = out_dir / f"{name}.npz", out_dir / f"{name}.partial.npz"
         if out.exists():
             done_before += len(items)
             continue
         feats = np.zeros((len(items), 640), np.float32)
         top = np.zeros(len(items), np.float32)
+        all_probs = np.zeros((len(items), session.get_outputs()[0].shape[1]), np.float16)
         start = 0
         if partial.exists():  # continue a stopped run
             saved = np.load(partial)
             start = int(saved["n"])
             feats[:start], top[:start] = saved["feats"][:start], saved["top"][:start]
+            if "probs" in saved:
+                all_probs[:start] = saved["probs"][:start]
         for i in range(start, len(items)):
             x = load_image(items[i][0], config["resize"], config["img_size"])
-            probs, f = session.run(None, {"image": x})
-            feats[i], top[i] = f[0], probs.max()
+            # by name: a model that already has the bird check has a third output
+            probs, f = session.run(["probs", FEATURES], {"image": x})
+            feats[i], top[i], all_probs[i] = f[0], probs.max(), probs[0]
             if (i + 1) % 250 == 0 or i + 1 == len(items):
-                np.savez(partial, feats=feats, top=top, n=i + 1)
+                np.savez(partial, feats=feats, top=top, probs=all_probs, n=i + 1)
                 print(f"  {done_before + i + 1}/{total} photos ({name})", flush=True)
-        np.savez_compressed(out, feats=feats, top=top, is_bird=np.array([b for _, b, _ in items]),
+        np.savez_compressed(out, feats=feats, top=top, probs=all_probs,
+                            is_bird=np.array([b for _, b, _ in items]),
                             group=np.array([g for _, _, g in items]),
                             path=np.array([str(p.relative_to(DATA_DIR)) for p, _, _ in items]))
         partial.unlink()
         done_before += len(items)
-    print(f"Done: features for {total} photos in {FEATURE_DIR}", flush=True)
+    print(f"Done: features for {total} photos in {out_dir}", flush=True)
 
 
 HEAD_PATH = OUT_DIR / "head.json"

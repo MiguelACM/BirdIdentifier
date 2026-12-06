@@ -57,8 +57,10 @@ Screenshots use example photos from iNaturalist (CC0 / CC BY, credited in `web/e
 - [x] Train on two GPUs with DistributedDataParallel (fixes a memory leak in `nn.DataParallel`)
 - [x] v3: 400 species and an "other bird species" class trained on 288 rarer species:
       **77.3% top-1, 90.8% top-5** on the 400 species' test photos
-- [ ] Teach the "other" class better (more photos, or a separate model): it still misses most
-      birds it has never seen
+- [x] Try a separate "known species" check on the model's features: no better than the
+      "other" class (measured on held-out species), so not shipped
+- [ ] Recognise more species: the only clear way to stop look-alike unseen species being named
+      as their known relatives
 
 ## Project layout
 
@@ -81,6 +83,7 @@ ml/
     eval_priors.py      # measure the priors and pick their weight
     eval_unknown.py     # measure how well it spots photos of species it doesn't know
     bird_check.py       # "is this a bird?" check on the model's features, added to the ONNX model
+    known_check.py      # experiment: "is this one of my species?" check (not used, see README)
   tests/                # pytest: pipeline functions + consistency of the files in web/
   notebooks/
     train_kaggle.ipynb  # runs train + export on a free Kaggle GPU
@@ -343,6 +346,18 @@ consistent look to learn. Never-seen species that resemble a known one are named
 one with about 90% confidence: Barrow's Goldeneye as Common Goldeneye, Oriental Cuckoo as
 Common Cuckoo, Chilean Flamingo as Greater Flamingo. It does well on birds unlike any of the
 400, such as an Upland Goose (93% "other").
+
+**A negative result: a "known species" check.** Like the bird check below, `python -m
+src.known_check` trains a logistic regression on the model's 640 features (plus its top
+probability) to tell the 400 species from other birds: 521 photos of other species and 1,200
+of known ones, none of them seen by the species model, with the 140 held-out species kept for
+testing only. It separates never-seen species from known ones no better than the "other"
+class already does (area under the ROC curve 0.74 vs 0.75, and 0.73 for the top
+probability). Added to the existing warnings it would reach 50.5% instead of 42.6% of
+never-seen birds, but warn on 16.2% instead of 14.2% of known-species photos, mostly ones
+the model got right. So it is not used: in the model's feature space, a Barrow's Goldeneye
+simply sits next to Common Goldeneyes. Telling them apart would take photos of those species
+in training, i.e. more species, not a smarter check.
 
 **Is this a bird?** The low-confidence warning catches 75% of non-birds, but only by luck:
 nothing tells the model what a fox is. So a second, tiny model answers just that question.
